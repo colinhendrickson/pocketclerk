@@ -33,4 +33,4 @@ Tickets and acceptance criteria live in `docs/GAME_PLAN.md`. The design system l
 
 ## PWA install
 - Before sign-in, an app not running as an installed PWA asks to be installed first; onboarding hides the install steps once installed. Detection is `src/lib/pwa-install.ts`; never gate the student cart (Bluefy). See `docs/PWA_INSTALL.md`.
-- Keep the PocketClerk mockup canvas current in the same change as any UI change.
+- Keep the PocketClerk mockup canvas current in the same change as any UI change: `pnpm mockups`, then publish. See `docs/MOCKUPS.md`.
