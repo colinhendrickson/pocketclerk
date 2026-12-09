@@ -30,3 +30,7 @@ Tickets and acceptance criteria live in `docs/GAME_PLAN.md`. The design system l
 ## Process
 - Each ticket ships with: migration (if schema), implementation, tests for any money math, and a screenshot reviewed against `docs/DESIGN.md`.
 - Commit per ticket, message format `feat(1.7): short description`. Docs, tests and chores use `docs(...)`, `test(...)` and `chore(...)`.
+
+## PWA install
+- Before sign-in, an app not running as an installed PWA asks to be installed first; onboarding hides the install steps once installed. Detection is `src/lib/pwa-install.ts`; never gate the student cart (Bluefy). See `docs/PWA_INSTALL.md`.
+- Keep the PocketClerk mockup canvas current in the same change as any UI change.

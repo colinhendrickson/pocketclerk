@@ -41,3 +41,5 @@ export { PaymentChoice } from "./payment-choice";
 export type { PaymentChoiceProps, PaymentChoiceMethod } from "./payment-choice";
 export { StaffCardCheck } from "./staff-card-check";
 export type { StaffCardCheckProps } from "./staff-card-check";
+export { InstallGate, InstallOnboarding } from "./install";
+export type { InstallGateProps } from "./install";

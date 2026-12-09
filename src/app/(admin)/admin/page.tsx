@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { InstallOnboarding } from "@/components";
 import { getDashboardStats } from "@/lib/admin-queries";
 import { branding } from "@/lib/branding";
 import { pairingUrl } from "@/lib/device";
@@ -59,6 +60,8 @@ export default async function AdminHomePage() {
           do is explained in the guides at the bottom of this page.
         </p>
       </header>
+
+      <InstallOnboarding />
 
       <SetupChecklist
         steps={steps}
