@@ -33,7 +33,8 @@
     "seed": "tsx src/db/seed.ts",
     "test:e2e": "tsx scripts/demo-db.ts && playwright test",
     "admin:add": "tsx src/db/add-admin.ts",
-    "icons": "tsx scripts/render-icons.ts"
+    "icons": "tsx scripts/render-icons.ts",
+    "mockups": "tsx scripts/mockups/capture.ts"
   },
   "dependencies": {
     "@faker-js/faker": "^10.6.0",

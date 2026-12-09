@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { InstallGate } from "@/components";
 import { PRODUCT_NAME } from "@/lib/site-mode";
 import { getAdmin } from "@/lib/admin-auth";
 
@@ -12,6 +13,9 @@ export const dynamic = "force-dynamic";
  * then enter it. The code is the primary path because the cart's iPad is a
  * shared device where nobody should open a personal mailbox; the emailed link
  * is for computers. See docs/adr/0007-self-hosted-sign-in-links.md.
+ *
+ * In a browser tab, the install request comes first (InstallGate); the
+ * installed app goes straight to the form.
  */
 export default async function AdminSignInPage({
   searchParams,
@@ -28,6 +32,7 @@ export default async function AdminSignInPage({
   return (
     <main className="flex min-h-full flex-1 items-center justify-center p-4 md:p-8">
       <div className="flex w-full max-w-md flex-col gap-6 rounded-box border border-base-300 bg-base-100 p-8">
+        <InstallGate>
         <div>
           <p className="text-sm font-bold opacity-70">{PRODUCT_NAME}</p>
           <h1 className="text-2xl font-extrabold sm:text-3xl">Administrator sign-in</h1>
@@ -123,6 +128,7 @@ export default async function AdminSignInPage({
             </p>
           </>
         )}
+        </InstallGate>
       </div>
     </main>
   );
