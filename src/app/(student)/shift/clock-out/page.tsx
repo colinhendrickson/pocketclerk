@@ -33,6 +33,7 @@ export default async function ClockOutPage() {
     return (
       <main className="flex flex-1 items-center justify-center p-8">
         <ClockOutForm
+          shiftId={shiftId}
           studentName={finished.studentName}
           initialDone={[]}
           stillWorking={stillWorking}
@@ -49,7 +50,12 @@ export default async function ClockOutPage() {
 
   return (
     <main className="flex flex-1 items-center justify-center p-8">
-      <ClockOutForm studentName={shift.studentName} initialDone={done} stillWorking={stillWorking} />
+      <ClockOutForm
+        shiftId={shift.id}
+        studentName={shift.studentName}
+        initialDone={done}
+        stillWorking={stillWorking}
+      />
     </main>
   );
 }

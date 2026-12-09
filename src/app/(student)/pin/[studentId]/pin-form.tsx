@@ -4,6 +4,8 @@ import { Delete } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import { attempt, attemptMessage } from "@/lib/offline/attempt";
+
 import { clockIn } from "../../actions";
 
 const PIN_LENGTH = 4;
@@ -25,7 +27,14 @@ export function PinForm({ studentId, studentName }: PinFormProps) {
 
   function submit(value: string) {
     startTransition(async () => {
-      const result = await clockIn({ studentId, pin: value });
+      const tried = await attempt(() => clockIn({ studentId, pin: value }));
+      if (!tried.ok) {
+        // Nothing was decided, so the PIN is not counted as wrong.
+        setPin("");
+        setMessage(attemptMessage(tried.reason));
+        return;
+      }
+      const result = tried.value;
       if (result.ok) {
         router.replace("/shift");
         return;

@@ -4,6 +4,7 @@ import { UserPlus } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 
 import { BigButton, TeacherCard } from "@/components";
+import { attempt, attemptMessage } from "@/lib/offline/attempt";
 import type { TeacherSummary } from "@/lib/queries";
 
 import { createTeacher } from "../../actions";
@@ -110,7 +111,12 @@ function AddTeacherForm({ onCancel, onCreated }: AddTeacherFormProps) {
   function submit() {
     setError(null);
     startTransition(async () => {
-      const result = await createTeacher({ name, room, email });
+      const tried = await attempt(() => createTeacher({ name, room, email }));
+      if (!tried.ok) {
+        setError(attemptMessage(tried.reason));
+        return;
+      }
+      const result = tried.value;
       if (result.ok) {
         // A teacher added here has no card preference yet.
         onCreated({ ...result.teacher, prefersCard: false });

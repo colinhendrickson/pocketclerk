@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import { attempt } from "@/lib/offline/attempt";
+
 import { switchWorker } from "../actions";
 
 export interface CrewPanelProps {
@@ -27,8 +29,8 @@ export function CrewPanel({ crew, currentId }: CrewPanelProps) {
   function switchTo(shiftId: string) {
     setError(false);
     startTransition(async () => {
-      const result = await switchWorker({ shiftId });
-      if (!result.ok) setError(true);
+      const tried = await attempt(() => switchWorker({ shiftId }));
+      if (!tried.ok || !tried.value.ok) setError(true);
       router.refresh();
     });
   }

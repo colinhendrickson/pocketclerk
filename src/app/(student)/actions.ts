@@ -2,19 +2,16 @@
 
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { after } from "next/server";
 
 import { assertPairedDevice } from "@/app/(student)/require-device";
 import { db } from "@/db";
 import { students } from "@/db/schema";
 import { isLockedOut, lockoutMinutesRemaining, verifyPin } from "@/lib/auth";
-import { deliverQueuedEmails } from "@/lib/deliver-receipts";
-import { placeOrder } from "@/lib/orders";
 import { acceptCorrectPin, recordFailedPin } from "@/lib/pin-lockout";
 import { getActiveShift, listCrew } from "@/lib/queries";
 import { nextAtRegister, withShift, withoutShift } from "@/lib/crew";
 import { clockOutShift, startShift } from "@/lib/shifts";
-import { isUuid, parseClockIn, parseCompleteOrder, parseNewTeacher } from "@/lib/validate";
+import { isUuid, parseClockIn, parseNewTeacher } from "@/lib/validate";
 import {
   clearShiftSession,
   getCrewSession,
@@ -126,62 +123,6 @@ export async function switchWorker(input: unknown): Promise<SwitchWorkerResult> 
   await setShiftSession(shiftId);
   revalidatePath("/shift");
   return { ok: true };
-}
-
-/* -------------------------------------------------------------------------- */
-/* Complete an order                                                          */
-/* -------------------------------------------------------------------------- */
-
-export type CompleteOrderResult =
-  | {
-      ok: true;
-      orderId: string;
-      totalCents: number;
-      paymentMethod: "cash" | "card";
-      changeCents: number | null;
-    }
-  | {
-      ok: false;
-      error: "no_shift" | "invalid" | "insufficient" | "unknown_item" | "card_disabled";
-    };
-
-/**
- * Records a sale. Pricing, idempotency and receipt jobs live in
- * src/lib/orders.ts; a retried order id returns the recorded result.
- */
-export async function completeOrder(input: unknown): Promise<CompleteOrderResult> {
-  await assertPairedDevice();
-  const shiftId = await getShiftSession();
-  if (!shiftId) return { ok: false, error: "no_shift" };
-
-  const shift = await getActiveShift(shiftId);
-  if (!shift) return { ok: false, error: "no_shift" };
-
-  const parsed = parseCompleteOrder(input);
-  if (!parsed) return { ok: false, error: "invalid" };
-
-  const result = await placeOrder(shift.id, parsed);
-  if (!result.ok) return result;
-  const { orderId, totalCents, paymentMethod, changeCents } = result;
-  if (!result.created) return { ok: true, orderId, totalCents, paymentMethod, changeCents };
-
-  // Send email receipts after the response so a slow provider never delays the
-  // cart. Failures leave jobs queued for the daily cron sweep, which on the free
-  // Vercel plan is otherwise the only delivery path.
-  after(async () => {
-    try {
-      await deliverQueuedEmails();
-    } catch (error) {
-      // Per-job failures are recorded on the job row; this logs failures that
-      // happen before any job is claimed.
-      console.error(
-        `[receipts] post-order delivery failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
-  });
-
-  revalidatePath("/shift");
-  return { ok: true, orderId, totalCents, paymentMethod, changeCents };
 }
 
 /* -------------------------------------------------------------------------- */

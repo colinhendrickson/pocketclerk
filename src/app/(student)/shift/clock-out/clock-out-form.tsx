@@ -9,11 +9,15 @@ import { branding } from "@/lib/branding";
 import { listNames } from "@/lib/crew";
 import { CHECKLIST } from "@/lib/inventory-rules";
 import { formatHours } from "@/lib/money";
+import { attempt, attemptMessage } from "@/lib/offline/attempt";
 
 import { clockOut, finishShift } from "../../actions";
 import { toggleChecklistItem } from "../../inventory-actions";
+import { useOutbox } from "../../outbox-provider";
 
 export interface ClockOutFormProps {
+  /** The shift being closed; its unsent orders must reach the server first. */
+  shiftId: string;
   studentName: string;
   initialDone: string[];
   /**
@@ -36,6 +40,7 @@ interface Summary {
  * interruptions. A student leaving while others keep working skips the list.
  */
 export function ClockOutForm({
+  shiftId,
   studentName,
   initialDone,
   stillWorking = [],
@@ -45,6 +50,11 @@ export function ClockOutForm({
   const [done, setDone] = useState<string[]>(initialDone);
   const [summary, setSummary] = useState<Summary | null>(finished ?? null);
   const [pending, startTransition] = useTransition();
+  const [problem, setProblem] = useState<string | null>(null);
+  const outbox = useOutbox();
+  // Orders taken while offline must reach the server before the shift closes,
+  // or they would be refused for belonging to a closed shift.
+  const unsent = outbox.waitingForShift(shiftId);
 
   const closingUp = stillWorking.length === 0;
   const others = listNames(stillWorking);
@@ -56,8 +66,18 @@ export function ClockOutForm({
     setDone((current) =>
       next ? [...current, key] : current.filter((k) => k !== key),
     );
+    setProblem(null);
     startTransition(async () => {
-      const result = await toggleChecklistItem(key, next);
+      const tried = await attempt(() => toggleChecklistItem(key, next));
+      if (!tried.ok) {
+        // The tick was never saved: take it back so the list tells the truth.
+        setDone((current) =>
+          next ? current.filter((k) => k !== key) : [...current, key],
+        );
+        setProblem(attemptMessage(tried.reason));
+        return;
+      }
+      const result = tried.value;
       if (result.ok) setDone(result.done);
       else if (result.error === "no_shift") router.replace("/cart");
     });
@@ -89,15 +109,25 @@ export function ClockOutForm({
         <BigButton
           variant="primary"
           disabled={pending}
-          onClick={() =>
+          onClick={() => {
+            setProblem(null);
             startTransition(async () => {
-              const { next } = await finishShift();
-              router.replace(next);
-            })
-          }
+              const tried = await attempt(() => finishShift());
+              if (!tried.ok) {
+                setProblem(attemptMessage(tried.reason));
+                return;
+              }
+              router.replace(tried.value.next);
+            });
+          }}
         >
           Finish
         </BigButton>
+        {problem ? (
+          <p role="alert" className="alert alert-warning rounded-box text-[22px] font-extrabold">
+            {problem}
+          </p>
+        ) : null}
       </div>
     );
   }
@@ -152,10 +182,16 @@ export function ClockOutForm({
       <div className="flex flex-col gap-4">
         <BigButton
           variant="primary"
-          disabled={!allDone || pending}
-          onClick={() =>
+          disabled={!allDone || pending || unsent > 0}
+          onClick={() => {
+            setProblem(null);
             startTransition(async () => {
-              const result = await clockOut();
+              const tried = await attempt(() => clockOut());
+              if (!tried.ok) {
+                setProblem(attemptMessage(tried.reason));
+                return;
+              }
+              const result = tried.value;
               if (result.ok) {
                 setSummary({
                   hoursHundredths: result.hoursHundredths,
@@ -164,15 +200,35 @@ export function ClockOutForm({
               } else {
                 router.replace("/cart");
               }
-            })
-          }
+            });
+          }}
         >
           {pending
             ? "Saving…"
-            : allDone
-              ? "Clock out"
-              : "Finish the list above first"}
+            : unsent > 0
+              ? "Send your orders first"
+              : allDone
+                ? "Clock out"
+                : "Finish the list above first"}
         </BigButton>
+        {unsent > 0 ? (
+          <p role="status" className="alert alert-warning rounded-box text-[22px] font-extrabold">
+            {unsent === 1
+              ? "1 order from your shift is saved on this iPad but not sent yet."
+              : `${unsent} orders from your shift are saved on this iPad but not sent yet.`}{" "}
+            Clock out once they are sent.
+          </p>
+        ) : null}
+        {unsent > 0 ? (
+          <BigButton disabled={pending || outbox.syncing} onClick={() => void outbox.sendNow()}>
+            {outbox.syncing ? "Sending…" : "Send them now"}
+          </BigButton>
+        ) : null}
+        {problem ? (
+          <p role="alert" className="alert alert-warning rounded-box text-[22px] font-extrabold">
+            {problem}
+          </p>
+        ) : null}
         <BigButton disabled={pending} onClick={() => router.push("/shift")}>
           Back to your shift
         </BigButton>

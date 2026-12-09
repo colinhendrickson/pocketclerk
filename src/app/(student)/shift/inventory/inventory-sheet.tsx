@@ -12,6 +12,7 @@ import {
   usedCount,
   type CountRow,
 } from "@/lib/inventory-rules";
+import { attempt, attemptMessage } from "@/lib/offline/attempt";
 
 import { countItem, markRestocked } from "../../inventory-actions";
 
@@ -28,6 +29,7 @@ export function InventorySheet({ initialRows }: InventorySheetProps) {
   const router = useRouter();
   const [rows, setRows] = useState(initialRows);
   const [pending, startTransition] = useTransition();
+  const [notSaved, setNotSaved] = useState<string | null>(null);
 
   const counted = rows.filter((r) => r.remaining !== null).length;
   const allCounted = counted === rows.length;
@@ -39,8 +41,17 @@ export function InventorySheet({ initialRows }: InventorySheetProps) {
     setRows((current) =>
       current.map((r) => (r.itemId === row.itemId ? { ...r, remaining: clamped } : r)),
     );
+    setNotSaved(null);
+    const before = rows;
     startTransition(async () => {
-      const result = await countItem(row.itemId, clamped);
+      const tried = await attempt(() => countItem(row.itemId, clamped));
+      if (!tried.ok) {
+        // Put the old number back rather than show a count that was never saved.
+        setRows(before);
+        setNotSaved(attemptMessage(tried.reason));
+        return;
+      }
+      const result = tried.value;
       if (result.ok) setRows(result.rows);
       else if (result.error === "no_shift") router.replace("/cart");
     });
@@ -51,14 +62,27 @@ export function InventorySheet({ initialRows }: InventorySheetProps) {
     setRows((current) =>
       current.map((r) => (r.itemId === row.itemId ? { ...r, restocked: next } : r)),
     );
+    setNotSaved(null);
+    const before = rows;
     startTransition(async () => {
-      const result = await markRestocked(row.itemId, next);
-      if (result.ok) setRows(result.rows);
+      const tried = await attempt(() => markRestocked(row.itemId, next));
+      if (!tried.ok) {
+        setRows(before);
+        setNotSaved(attemptMessage(tried.reason));
+        return;
+      }
+      if (tried.value.ok) setRows(tried.value.rows);
     });
   }
 
   return (
     <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-6">
+      {notSaved ? (
+        <p role="alert" className="alert alert-warning rounded-box text-[22px] font-extrabold">
+          {notSaved}
+        </p>
+      ) : null}
+
       <p className="text-[22px] font-bold">
         Count what is left on the cart. {counted} of {rows.length} done.
       </p>

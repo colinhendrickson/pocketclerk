@@ -96,9 +96,20 @@ not been connected, usually Safari instead of Bluefy. Repeat step 1.
 **"No AirPrint printers found" or similar.** That message is not about this app.
 The cart's printer connects over Bluetooth, not the school network.
 
-**The app will not load at all.** Check the iPad is on WiFi. If the app still
-does not load, orders cannot be taken; the cart can still run on paper and the
-orders entered later.
+**The Wi-Fi drops or is slow.** Keep going. A bar at the top says "No Wi-Fi" or
+"Slow connection". While the cart is on the order screen you can keep taking
+orders: each one is saved on the iPad, the screen says "Saved on this iPad", and
+it is sent by itself when the Wi-Fi is back. Receipts print once the order is
+sent. Do not close Bluefy or reload the page while orders are waiting. Tap **See
+orders** in the bar to see what is waiting. A red bar saying an order "needs a
+teacher" means the server refused it (for example the item left the menu); tap
+**See orders**, read the reason, and use **Try again** once it is fixed.
+Clocking out waits until every order from that shift has been sent.
+
+**The app will not load at all.** Check the iPad is on WiFi. Signing in and
+clocking out need the Wi-Fi; if the app still does not load, orders cannot be
+taken, and the cart can run on paper and the orders entered later. Orders
+already saved on the iPad are kept and sent when the app loads again.
 
 **You cannot get out of Guided Access.** Triple-click the side button and enter
 the passcode. If the passcode is lost, hold the top button and either volume

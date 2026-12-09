@@ -14,6 +14,7 @@ import {
 import { connectErrorMessage, printErrorMessage } from "@/providers/printer/messages";
 import { WebBluetoothPrinter } from "@/providers/printer/web-bluetooth";
 
+import { useOutbox } from "./outbox-provider";
 import { claimPrintJobs, reportPrintResult } from "./print-actions";
 
 /** `lost` means the printer was connected and has since dropped. */
@@ -50,6 +51,11 @@ export function PrinterProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<PrinterStatus>("disconnected");
   const [message, setMessage] = useState<string | null>(null);
   const [printed, setPrinted] = useState(0);
+  // Server actions run one at a time, so a print poll hung on a dead connection
+  // would freeze every other tap. With no connection, wait for it to return.
+  const { link } = useOutbox();
+  const linkRef = useRef(link);
+  linkRef.current = link;
 
   useEffect(() => {
     if (!WebBluetoothPrinter.isSupported()) setStatus("unsupported");
@@ -57,7 +63,7 @@ export function PrinterProvider({ children }: { children: React.ReactNode }) {
 
   const drain = useCallback(async () => {
     const printer = printerRef.current;
-    if (!printer || drainingRef.current) return;
+    if (!printer || drainingRef.current || linkRef.current === "offline") return;
 
     drainingRef.current = true;
     try {
