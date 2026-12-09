@@ -23,10 +23,30 @@ const UA = {
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0",
 };
 
+/**
+ * Makes `(display-mode: standalone)` match, the way an installed app's window
+ * does. Done in the page rather than with CDP's emulated media feature: CDP
+ * support for `display-mode` differs between Chromium builds, and CI failed on
+ * it while a local build passed. The app only reads `matches` and listens for
+ * `change`, which is all this provides.
+ */
 async function emulateDisplayMode(page: Page, mode: "standalone" | "browser") {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Emulation.setEmulatedMedia", {
-    features: [{ name: "display-mode", value: mode }],
+  if (mode === "browser") return;
+  await page.addInitScript(() => {
+    const original = window.matchMedia.bind(window);
+    window.matchMedia = (query: string) => {
+      if (!/display-mode:\s*standalone/.test(query)) return original(query);
+      return {
+        matches: true,
+        media: query,
+        onchange: null,
+        addEventListener() {},
+        removeEventListener() {},
+        addListener() {},
+        removeListener() {},
+        dispatchEvent: () => false,
+      } as MediaQueryList;
+    };
   });
 }
 
