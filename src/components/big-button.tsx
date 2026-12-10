@@ -25,6 +25,11 @@ export interface BigButtonProps {
   layout?: BigButtonLayout;
   onClick?: () => void;
   disabled?: boolean;
+  /**
+   * The tap landed and the next screen is on its way. Shows the pressed look
+   * and tells assistive tech at once, so a slow link never feels like a dead tap.
+   */
+  busy?: boolean;
   /** Layout-only extras (grid span, width). Never color or type-size classes. */
   className?: string;
 }
@@ -55,6 +60,7 @@ export function BigButton({
   layout = "list",
   onClick,
   disabled,
+  busy,
   className,
 }: BigButtonProps) {
   // Below md a tile renders as a full-width row (DESIGN.md §3).
@@ -68,7 +74,8 @@ export function BigButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`${VARIANT_CLASS[variant]} ${layoutClass} h-auto px-6 py-4 font-extrabold ${LABEL_CLASS[variant]} ${className ?? ""}`}
+      aria-busy={busy || undefined}
+      className={`${VARIANT_CLASS[variant]} ${busy ? "btn-active" : ""} ${layoutClass} h-auto px-6 py-4 font-extrabold ${LABEL_CLASS[variant]} ${className ?? ""}`}
     >
       {Icon ? <Icon aria-hidden="true" className={`shrink-0 ${ICON_CLASS[variant]}`} /> : null}
       <span>{children}</span>

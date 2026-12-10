@@ -149,3 +149,10 @@
   /* Clear of the admin header when scrolled to the top. */
   scroll-margin-top: 5rem;
 }
+
+/* Long lists and shelves: skip layout and paint for blocks that are off screen.
+   The intrinsic size keeps the scrollbar steady (docs/SPEED.md). */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}

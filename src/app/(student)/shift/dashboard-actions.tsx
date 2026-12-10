@@ -2,6 +2,7 @@
 
 import { Coffee, ClipboardList, LogOut, Package, Clock } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 
 import { BigButton } from "@/components";
 
@@ -12,6 +13,14 @@ import { BigButton } from "@/components";
  */
 export function DashboardActions() {
   const router = useRouter();
+  const [, startTransition] = useTransition();
+  const [tapped, setTapped] = useState<string | null>(null);
+
+  /** The tapped tile shows pressed in the same frame; the route follows. */
+  function go(href: string) {
+    setTapped(href);
+    startTransition(() => router.push(href));
+  }
 
   return (
     // DESIGN.md §3: below md, actions stack full width with Clock out pinned
@@ -20,7 +29,8 @@ export function DashboardActions() {
       <BigButton
         variant="primary"
         icon={Coffee}
-        onClick={() => router.push("/shift/order")}
+        busy={tapped === "/shift/order"}
+        onClick={() => go("/shift/order")}
         className="min-h-[88px] md:min-h-[160px]"
       >
         Start classroom order
@@ -30,14 +40,16 @@ export function DashboardActions() {
         <BigButton
           layout="tile"
           icon={ClipboardList}
-          onClick={() => router.push("/shift/orders")}
+          busy={tapped === "/shift/orders"}
+        onClick={() => go("/shift/orders")}
         >
           Today&rsquo;s orders
         </BigButton>
         <BigButton
           layout="tile"
           icon={Package}
-          onClick={() => router.push("/shift/inventory")}
+          busy={tapped === "/shift/inventory"}
+        onClick={() => go("/shift/inventory")}
         >
           Inventory
         </BigButton>
@@ -49,7 +61,8 @@ export function DashboardActions() {
           variant="clockOut"
           icon={LogOut}
           className="mt-auto md:mt-0"
-          onClick={() => router.push("/shift/clock-out")}
+          busy={tapped === "/shift/clock-out"}
+        onClick={() => go("/shift/clock-out")}
         >
           Clock out
         </BigButton>

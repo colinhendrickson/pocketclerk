@@ -22,7 +22,7 @@ export function PastPayPeriods({ periods }: { periods: PastPayPeriod[] }) {
         return (
           <details
             key={period.endedAt.toISOString()}
-            className="rounded-box border border-base-300 bg-base-100"
+            className="cv-auto rounded-box border border-base-300 bg-base-100"
           >
             <summary className="cursor-pointer p-4 font-bold">
               {date.format(period.startedAt)} to {date.format(period.endedAt)}
