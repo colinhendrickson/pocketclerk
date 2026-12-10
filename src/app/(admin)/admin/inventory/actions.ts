@@ -9,6 +9,7 @@ import { isUniqueViolation } from "@/lib/pg-errors";
 import { parseActiveToggle, parseNewSupply, parseSupplyEdit } from "@/lib/validate";
 
 import { requireAdmin } from "../require-admin";
+import { activeState } from "@/lib/recently-deleted";
 
 /**
  * Supplies the cart carries, counted by students at the end of each shift.
@@ -75,7 +76,7 @@ export async function setSupplyActive(input: unknown): Promise<SupplyResult> {
   try {
     const updated = await db
       .update(inventoryItems)
-      .set({ active: parsed.active })
+      .set(activeState(parsed.active))
       .where(eq(inventoryItems.id, parsed.id))
       .returning({ id: inventoryItems.id });
     if (updated.length === 0) return { ok: false, error: "not_found" };

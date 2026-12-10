@@ -2,6 +2,9 @@
 
 import { useState, useTransition } from "react";
 
+import { DraftNotice } from "@/components/kit/draft-notice";
+import { useDraftSync } from "@/lib/kit/draft";
+
 import { createStudent } from "./actions";
 
 export interface AddStudentFormProps {
@@ -21,6 +24,14 @@ export function AddStudentForm({ heading }: AddStudentFormProps) {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  // Autosave: the name is kept on this device until the server confirms. The PIN never is.
+  const draft = useDraftSync(
+    "add-student",
+    { name },
+    (saved) => setName(typeof saved.name === "string" ? saved.name : ""),
+    (v) => v.name.trim() !== "",
+  );
 
   const mismatch = confirmPin.length === 4 && pin !== confirmPin;
   const ready = name.trim().length >= 2 && /^\d{4}$/.test(pin) && pin === confirmPin;
@@ -110,6 +121,14 @@ export function AddStudentForm({ heading }: AddStudentFormProps) {
           {pending ? "Adding…" : "Add student"}
         </button>
       </form>
+
+      <DraftNotice
+        show={draft.restored}
+        onStartOver={() => {
+          setName("");
+          draft.dismiss();
+        }}
+      />
 
       {mismatch ? (
         <p id="new-student-pin-mismatch" role="alert" className="mt-3 text-sm font-bold text-error">

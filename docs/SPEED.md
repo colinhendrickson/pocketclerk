@@ -51,3 +51,23 @@ frame where the new path is on screen.
 
 Still over the bar: the first visit to a screen (it needs the server), and the PIN submit (about 500 to 700 ms,
 it hashes the PIN on purpose). Worst case on a throttled phone is 290 ms when the minute-long cache has expired.
+
+## Kit adoption check (2026-12-10)
+
+Settings, Recently Deleted, error reports, shortcuts and autosave added. Production build, local database, three
+alternating runs each of main and the branch, median shown. Phone is 4x CPU throttle, desktop is none.
+
+| Measure | main | with kit |
+|---|---|---|
+| Admin repeat tab tap, phone | 63 ms | 75 ms |
+| Admin repeat tab tap, desktop | 30 ms | 29 ms |
+| Admin first tap to a new screen, phone | 116 ms | 146 ms (122 to 262, noisy) |
+| Admin first tap, desktop | 30 ms | 31 ms |
+| Back, phone | 33 ms | 36 ms |
+| Cold load requests (admin phone, desktop, student) | 16, 34, 25 | 17, 35, 26 |
+| Cold load transfer (admin, student) | 225 to 241 KB, 213 KB | 230 to 247 KB, 217 KB |
+| First contentful paint, admin phone | 240 ms | 288 ms (noisy, 216 to 380) |
+
+Taps stay under 100 ms on phone and desktop for repeat visits. The two new menu links are not prefetched (`prefetch={false}`):
+prefetching them added four requests to every cold load. The added cost is one JavaScript chunk and the inline first-paint
+script for text size.

@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { ThemeColor } from "@/app/theme-color";
+import { ShortcutHelp } from "@/components/kit/shortcut-help";
 import { Logo } from "@/components";
 import { branding } from "@/lib/branding";
 import { PRODUCT_NAME } from "@/lib/site-mode";
@@ -51,6 +52,7 @@ export default async function AdminLayout({
   return (
     <div className="drawer min-h-full flex-1 bg-base-200 text-base-content xl:drawer-open">
       <ThemeColor />
+      <ShortcutHelp />
       {/* Drawer state; hidden from assistive tech because the menu button
           reports it. */}
       <input

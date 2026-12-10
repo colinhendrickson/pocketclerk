@@ -156,3 +156,8 @@
   content-visibility: auto;
   contain-intrinsic-size: auto 64px;
 }
+
+/* Text size (kit standard). A saved scale above 0 sets data-text-scale on <html>; every rem follows it. */
+html[data-text-scale] {
+  font-size: calc(100% * var(--kit-text-scale, 1));
+}

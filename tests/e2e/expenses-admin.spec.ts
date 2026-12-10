@@ -36,7 +36,7 @@ test("an expense is logged, changed and taken off, and the ledger follows", asyn
 
   await row.getByRole("button", { name: "Edit" }).click();
   await page.getByLabel(`Amount in dollars for ${description}`).fill("79.99");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("row").filter({ hasText: description })).toContainText("$79.99");
 
   await page

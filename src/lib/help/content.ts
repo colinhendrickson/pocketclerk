@@ -36,6 +36,7 @@ export const TOPICS: GuideTopic[] = [
   "Expenses",
   "Access and signing in",
   "Colors",
+  "Settings and deleted items",
 ];
 
 export const GUIDES: Guide[] = [
@@ -581,8 +582,43 @@ export const GUIDES: Guide[] = [
     steps: ["Open Colors.", "Press Back to the original teal."],
     page: "/admin/colors",
   },
+  /* Settings and deleted items ------------------------------------------- */
+  {
+    id: "change-text-size",
+    topic: "Settings and deleted items",
+    title: "Making the text bigger or smaller",
+    steps: [
+      "Open Settings.",
+      "Move the Text size slider. The words on this page change as you move it.",
+      "To go back, press Match my device.",
+    ],
+    note: "This is saved on the device you are using. It does not change the cart iPad or anyone else's screen.",
+    page: "/admin/settings",
+  },
+  {
+    id: "restore-deleted",
+    topic: "Settings and deleted items",
+    title: "Getting back something you took off",
+    steps: [
+      "Open Recently deleted.",
+      "Find the student, teacher, menu item, supply or expense in the list. It shows how many days are left.",
+      "Press Restore. It goes back where it was, with its hours and past orders.",
+    ],
+    note: "The list shows the last 7 days. Nothing is erased: after 7 days an item leaves this list, and you can still bring it back from its own page.",
+    page: "/admin/recently-deleted",
+  },
+  {
+    id: "keyboard-shortcuts",
+    topic: "Settings and deleted items",
+    title: "Using the keyboard",
+    steps: [
+      "On a computer, press the question mark key to see every shortcut.",
+      "Press g and then a letter to go to a page, for example g then s for Students.",
+      "Shortcuts never work while you are typing in a box.",
+    ],
+    page: "/admin/settings",
+  },
 ];
-
 
 export const PAGE_HELP: Record<AdminRoute, PageHelp> = {
   "/admin": {
@@ -640,6 +676,16 @@ export const PAGE_HELP: Record<AdminRoute, PageHelp> = {
     purpose:
       "The main color of buttons and highlights on every page, including the cart. Set it to the school's.",
     tasks: ["change-colors", "reset-colors"],
+  },
+  "/admin/recently-deleted": {
+    purpose:
+      "Everything taken off in the last 7 days, so you can bring it back with one press. Nothing is ever erased.",
+    tasks: ["restore-deleted"],
+  },
+  "/admin/settings": {
+    purpose:
+      "Choices for the device you are using: how big the text is, whether problem reports are sent, and the keyboard shortcuts.",
+    tasks: ["change-text-size", "keyboard-shortcuts"],
   },
 };
 

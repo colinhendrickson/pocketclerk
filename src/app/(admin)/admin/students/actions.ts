@@ -19,6 +19,7 @@ import { isUniqueViolation } from "@/lib/pg-errors";
 import { closeShiftByStaff } from "@/lib/shifts";
 
 import { requireAdmin } from "../require-admin";
+import { activeState } from "@/lib/recently-deleted";
 
 /**
  * Student roster server actions.
@@ -187,7 +188,7 @@ export async function setStudentActive(
 
   const updated = await db
     .update(students)
-    .set({ active: parsed.active })
+    .set(activeState(parsed.active))
     .where(eq(students.id, parsed.id))
     .returning({ id: students.id });
 

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Manrope } from "next/font/google";
 import { DemoBanner, RouteFocus, SkipLink } from "@/components";
+import { KitStart } from "@/components/kit/kit-start";
 import { maybeResetDemo } from "@/lib/demo";
+import { FIRST_PAINT_SCRIPT } from "@/lib/kit/settings";
 import { siteMode } from "@/lib/site-mode";
 
 import "./globals.css";
@@ -29,8 +31,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       lang="en"
       data-theme="pocketclerk"
       className={`${manrope.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
+      <head>
+        {/* Applies a saved text size before the first paint (kit standard: text size). */}
+        <script dangerouslySetInnerHTML={{ __html: FIRST_PAINT_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col bg-base-100 text-base-content">
+        <KitStart />
         <SkipLink />
         <RouteFocus />
         {siteMode() === "demo" && <DemoBanner />}

@@ -134,6 +134,13 @@
       "when": 1792364872688,
       "tag": "0018_pay_periods",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796882615159,
+      "tag": "0019_recently_deleted",
+      "breakpoints": true
     }
   ]
 }
