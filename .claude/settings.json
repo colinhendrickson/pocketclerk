@@ -11,5 +11,28 @@
       "Read(./**/*.min.js)",
       "Read(./pnpm-lock.yaml)"
     ]
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/ai/context_guard.py\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/ai/context_guard.py\""
+          }
+        ],
+        "matcher": "Bash"
+      }
+    ]
   }
 }
