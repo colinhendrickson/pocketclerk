@@ -1,0 +1,15 @@
+{
+  "model": "sonnet",
+  "effortLevel": "high",
+  "permissions": {
+    "deny": [
+      "Read(./node_modules/**)",
+      "Read(./dist/**)",
+      "Read(./build/**)",
+      "Read(./.next/**)",
+      "Read(./coverage/**)",
+      "Read(./**/*.min.js)",
+      "Read(./pnpm-lock.yaml)"
+    ]
+  }
+}
