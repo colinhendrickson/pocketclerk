@@ -17,7 +17,8 @@ export default async function OrderPage() {
   await requirePairedDevice();
   const shiftId = await getShiftSession();
   if (!shiftId) redirect("/cart");
-  if (!(await getActiveShift(shiftId))) redirect("/cart");
+  const shift = await getActiveShift(shiftId);
+  if (!shift) redirect("/cart");
 
   const [teachers, menu, extras, cardEnabled] = await Promise.all([
     listTeachers(),
@@ -27,6 +28,12 @@ export default async function OrderPage() {
   ]);
 
   return (
-    <OrderFlow teachers={teachers} menu={menu} addons={extras} cardPaymentsEnabled={cardEnabled} />
+    <OrderFlow
+      shiftId={shift.id}
+      teachers={teachers}
+      menu={menu}
+      addons={extras}
+      cardPaymentsEnabled={cardEnabled}
+    />
   );
 }

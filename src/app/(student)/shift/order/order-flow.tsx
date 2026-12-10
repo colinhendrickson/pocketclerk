@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Minus, Plus } from "lucide-react";
+import { Check, CloudOff, Minus, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition, type ReactNode } from "react";
 
@@ -23,12 +23,14 @@ import { formatUSD, orderTotalCents } from "@/lib/money";
 import type { TeacherSummary } from "@/lib/queries";
 import { MAX_ADDONS_PER_LINE, MAX_RECEIVED_CENTS } from "@/lib/validate";
 
-import { completeOrder } from "../../actions";
+import { useOutbox } from "../../outbox-provider";
 import { TeacherPicker } from "./teacher-picker";
 
 const STEPS = ["Teacher", "Order", "Pay", "Receipt"] as const;
 
 export interface OrderFlowProps {
+  /** The shift the sale is rung up under, fixed at sale time so a queued sale credits the right student. */
+  shiftId: string;
   teachers: TeacherSummary[];
   menu: MenuItem[];
   addons: Addon[];
@@ -50,6 +52,8 @@ interface Line {
 type Stage = "teacher" | "build" | "addons" | "method" | "pay" | "card" | "done";
 
 interface Completed {
+  /** True when the sale is kept on this iPad and has not reached the server yet. */
+  queued: boolean;
   totalCents: number;
   /** Null when paid by staff card. */
   changeCents: number | null;
@@ -62,6 +66,7 @@ interface Completed {
  * recomputes them from its own prices.
  */
 export function OrderFlow({
+  shiftId,
   teachers,
   menu,
   addons,
@@ -80,6 +85,7 @@ export function OrderFlow({
   // One id per order, reused on retry so a lost response cannot record the sale twice.
   const [orderId, setOrderId] = useState(() => crypto.randomUUID());
   const [pending, startTransition] = useTransition();
+  const outbox = useOutbox();
 
   const menuById = useMemo(() => new Map(menu.map((m) => [m.id, m])), [menu]);
   const addonById = useMemo(() => new Map(addons.map((a) => [a.id, a])), [addons]);
@@ -178,28 +184,36 @@ export function OrderFlow({
   function submit(paymentMethod: "cash" | "card") {
     if (!teacher) return;
     setError(null);
+    const order =
+      paymentMethod === "cash"
+        ? { orderId, teacherId: teacher.id, paymentMethod, receivedCents, lines }
+        : { orderId, teacherId: teacher.id, paymentMethod, receivedCents: null, lines };
+    const localChange = paymentMethod === "cash" ? receivedCents - totalCents : null;
     startTransition(async () => {
-      let result: Awaited<ReturnType<typeof completeOrder>>;
-      try {
-        result = await completeOrder(
-          paymentMethod === "cash"
-            ? { orderId, teacherId: teacher.id, paymentMethod, receivedCents, lines }
-            : { orderId, teacherId: teacher.id, paymentMethod, lines },
-        );
-      } catch {
-        // The sale may have saved before the connection dropped; the order stays on screen.
-        setError("Something went wrong. Check Today's orders before trying again.");
-        return;
-      }
-      if (result.ok) {
+      // Stored on this iPad first, then sent. On a bad connection this gives up
+      // after a few seconds and keeps the sale queued instead of failing it.
+      const result = await outbox.submit(order, shiftId, {
+        teacherName: teacher.name,
+        itemCount: lines.reduce((sum, line) => sum + line.qty, 0),
+        totalCents,
+        changeCents: localChange,
+        paymentMethod,
+      });
+      if (result.kind === "saved") {
         // Shown from the recorded order: a retry may return a sale first saved another way.
-        setCompleted({ totalCents: result.totalCents, changeCents: result.changeCents });
+        setCompleted({ queued: false, totalCents: result.totalCents, changeCents: result.changeCents });
         setStage("done");
-      } else if (result.error === "no_shift") {
+      } else if (result.kind === "queued") {
+        // Kept safely on this iPad; the cart carries on and it sends by itself.
+        setCompleted({ queued: true, totalCents, changeCents: localChange });
+        setStage("done");
+      } else if (result.kind === "not_stored") {
+        setError("This iPad could not keep a copy of the order. Ask a teacher for help.");
+      } else if (result.reason === "no_shift") {
         router.replace("/cart");
-      } else if (result.error === "insufficient") {
+      } else if (result.reason === "insufficient") {
         setError("That is not enough money for this order. Count it again.");
-      } else if (result.error === "card_disabled") {
+      } else if (result.reason === "card_disabled") {
         // Staff turned card payments off mid-sale; cash still works.
         setError("Staff cards are turned off. Take cash instead.");
         setStage("pay");
@@ -570,7 +584,7 @@ export function OrderFlow({
               </h2>
               <p className="text-[22px] font-bold">
                 {teacher.name} paid {formatUSD(completed.totalCents)}
-                {" · "}receipt is on its way
+                {" · "}{completed.queued ? "receipt prints once it is sent" : "receipt is on its way"}
               </p>
             </>
           ) : (
@@ -579,10 +593,16 @@ export function OrderFlow({
               <p className="text-[22px] font-bold">
                 {teacher.name} paid {formatUSD(completed.totalCents + completed.changeCents)}
                 {" · "}change {formatUSD(completed.changeCents)}
-                {" · "}receipt is on its way
+                {" · "}{completed.queued ? "receipt prints once it is sent" : "receipt is on its way"}
               </p>
             </>
           )}
+          {completed.queued ? (
+            <p role="status" className="alert alert-info rounded-box text-[22px] font-extrabold">
+              <CloudOff size={32} aria-hidden="true" />
+              Saved on this iPad. It sends when the Wi-Fi is back.
+            </p>
+          ) : null}
           <div className="flex w-full max-w-xl flex-col gap-4">
             <BigButton variant="primary" onClick={startNextOrder}>
               Done, next order
