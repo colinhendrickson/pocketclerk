@@ -86,6 +86,10 @@ const LINKS = [
  */
 export function AdminNav() {
   const pathname = usePathname();
+  // The tapped link lights up in the same frame, before the page arrives. It is
+  // honored only while the path is still the one it was tapped from.
+  const [tapped, setTapped] = useState<{ href: string; from: string } | null>(null);
+  const pending = tapped && tapped.from === pathname ? tapped.href : null;
 
   function closeDrawer() {
     const toggle = drawerToggle();
@@ -114,13 +118,19 @@ export function AdminNav() {
     >
       <ul className="menu w-full gap-1 p-0">
         {LINKS.map(({ href, label }) => {
-          const current =
-            href === "/admin" ? pathname === href : pathname.startsWith(href);
+          const current = pending
+            ? pending === href
+            : href === "/admin"
+              ? pathname === href
+              : pathname.startsWith(href);
           return (
             <li key={href}>
               <Link
                 href={href}
-                onClick={closeDrawer}
+                onClick={() => {
+                  setTapped({ href, from: pathname });
+                  closeDrawer();
+                }}
                 aria-current={current ? "page" : undefined}
                 className={`py-3 text-base font-bold ${current ? "menu-active" : ""}`}
               >
