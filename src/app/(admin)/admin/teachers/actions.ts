@@ -16,6 +16,7 @@ import {
 } from "@/lib/validate";
 
 import { requireAdmin } from "../require-admin";
+import { activeState } from "@/lib/recently-deleted";
 
 /**
  * Teacher list server actions. Each calls `requireAdmin()` first: a server
@@ -190,7 +191,7 @@ export async function setTeacherActive(
 
   const updated = await db
     .update(teacherProfiles)
-    .set({ active: parsed.active })
+    .set(activeState(parsed.active))
     .where(eq(teacherProfiles.personId, parsed.id))
     .returning({ id: teacherProfiles.personId });
 

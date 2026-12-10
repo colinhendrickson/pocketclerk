@@ -1,6 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+
+import { DraftNotice } from "@/components/kit/draft-notice";
+import { SaveStatus } from "@/components/kit/save-status";
+import { useAutosave } from "@/lib/kit/autosave";
+import { useDraftSync } from "@/lib/kit/draft";
 
 import type { ExpenseRow } from "@/lib/expenses";
 import { formatUSD } from "@/lib/money";
@@ -125,6 +130,19 @@ function AddExpenseForm({ today }: { today: LocalDate }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
+  const draft = useDraftSync(
+    "add-expense",
+    { description, category, amount, note },
+    (saved) => {
+      setDescription(typeof saved.description === "string" ? saved.description : "");
+      if (saved.category && (saved.category as string) !== "") setCategory(saved.category as ExpenseCategory);
+      setAmount(typeof saved.amount === "string" ? saved.amount : "");
+      setNote(typeof saved.note === "string" ? saved.note : "");
+    },
+    // The date and category are pre-filled; only typed words and amounts are worth keeping.
+    (v) => v.description.trim() !== "" || v.amount.trim() !== "" || v.note.trim() !== "",
+  );
+
   const amountCents = dollarsToCents(amount);
   const badAmount = amount.trim() !== "" && (amountCents === null || amountCents === 0);
   const ready =
@@ -215,6 +233,17 @@ function AddExpenseForm({ today }: { today: LocalDate }) {
           {error}
         </p>
       ) : null}
+      <div className="w-full">
+        <DraftNotice
+          show={draft.restored}
+          onStartOver={() => {
+            setDescription("");
+            setAmount("");
+            setNote("");
+            draft.dismiss();
+          }}
+        />
+      </div>
     </form>
   );
 }
@@ -279,22 +308,41 @@ function EditRow({ expense, onDone }: { expense: ExpenseRow; onDone: () => void 
   const [amount, setAmount] = useState(centsToDollars(expense.amountCents));
   const [note, setNote] = useState(expense.note ?? "");
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
 
-  function save() {
+  // Forms standard: autosave. See the menu rows for the reasoning.
+  const auto = useAutosave<{
+    spentOn: string;
+    description: string;
+    category: ExpenseCategory;
+    amountCents: number;
+    note: string;
+  }>(`expense-${expense.id}`, async (value) => {
+    const result = await updateExpense({ id: expense.id, ...value });
+    if (!result.ok) {
+      setError(ERRORS[result.error]);
+      throw new Error("not saved");
+    }
     setError(null);
-    startTransition(async () => {
-      const result = await updateExpense({
-        id: expense.id,
-        spentOn,
-        description,
-        category,
-        amountCents: dollarsToCents(amount),
-        note,
-      });
-      if (result.ok) onDone();
-      else setError(ERRORS[result.error]);
-    });
+  });
+  const amountCents = dollarsToCents(amount);
+  const valid = spentOn !== "" && description.trim().length >= 2 && amountCents !== null && amountCents > 0;
+  useEffect(() => {
+    if (!valid || amountCents === null) return;
+    if (
+      spentOn === expense.spentOn &&
+      description === expense.description &&
+      category === expense.category &&
+      amountCents === expense.amountCents &&
+      note === (expense.note ?? "")
+    )
+      return;
+    auto.change({ spentOn, description, category, amountCents, note });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spentOn, description, category, amount, note, valid]);
+
+  async function done() {
+    await auto.flush();
+    onDone();
   }
 
   return (
@@ -348,15 +396,17 @@ function EditRow({ expense, onDone }: { expense: ExpenseRow; onDone: () => void 
           <span role="alert" className="text-sm font-bold text-error">
             {error}
           </span>
-        ) : null}
+        ) : (
+          <SaveStatus
+            status={auto.status}
+            hint={valid ? null : "Not saved yet: check the name and the amount."}
+          />
+        )}
       </td>
       <td>
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={save} disabled={pending} className="btn btn-primary btn-xs">
-            {pending ? "Saving…" : "Save"}
-          </button>
-          <button type="button" onClick={onDone} className="btn btn-ghost btn-xs">
-            Cancel
+          <button type="button" onClick={() => void done()} className="btn btn-primary btn-xs min-h-11">
+            Done
           </button>
         </div>
       </td>

@@ -37,9 +37,9 @@ test("the price typed is the price saved, when adding and when editing", async (
   await expect(row).toContainText("$1.00");
 
   await row.getByRole("button", { name: "Edit" }).click();
-  const editing = items.getByRole("row").filter({ has: page.getByRole("button", { name: "Save" }) });
+  const editing = items.getByRole("row").filter({ has: page.getByRole("button", { name: "Done" }) });
   await editing.getByLabel(/^Price in dollars for/).fill("2.25");
-  await editing.getByRole("button", { name: "Save" }).click();
+  await editing.getByRole("button", { name: "Done" }).click();
 
   await expect(items.getByRole("row").filter({ hasText: name })).toContainText("$2.25");
 

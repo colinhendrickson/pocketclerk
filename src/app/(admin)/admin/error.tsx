@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 
+import { reporter } from "@/lib/kit/reporter";
+
 /**
  * Fallback for an unexpected failure on an admin page, inside the admin shell,
  * so navigation still works. `retry` re-fetches and re-renders the segment.
@@ -15,6 +17,8 @@ export default function AdminError({
 }) {
   useEffect(() => {
     console.error(error);
+    // Anonymous: the kind of problem and the screen's template, never the message.
+    reporter.report("render");
   }, [error]);
 
   return (

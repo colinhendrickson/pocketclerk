@@ -17,6 +17,7 @@ import { isUniqueViolation } from "@/lib/pg-errors";
 import { setCardPaymentsEnabled, type SetCardPaymentsResult } from "@/lib/settings";
 
 import { requireAdmin } from "../require-admin";
+import { activeState } from "@/lib/recently-deleted";
 
 /**
  * Menu server actions. Each calls `requireAdmin()` first: a server action is its
@@ -130,12 +131,12 @@ export async function setMenuEntryActive(
     parsed.kind === "item"
       ? await db
           .update(menuItems)
-          .set({ active: parsed.value })
+          .set(activeState(parsed.value))
           .where(eq(menuItems.id, parsed.id))
           .returning({ id: menuItems.id })
       : await db
           .update(addons)
-          .set({ active: parsed.value })
+          .set(activeState(parsed.value))
           .where(eq(addons.id, parsed.id))
           .returning({ id: addons.id });
 

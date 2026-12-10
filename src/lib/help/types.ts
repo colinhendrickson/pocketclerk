@@ -15,6 +15,8 @@ export const ADMIN_ROUTES = [
   "/admin/receipts",
   "/admin/admins",
   "/admin/colors",
+  "/admin/recently-deleted",
+  "/admin/settings",
 ] as const;
 
 export type AdminRoute = (typeof ADMIN_ROUTES)[number];
@@ -31,6 +33,8 @@ export const PAGE_NAMES: Record<AdminRoute, string> = {
   "/admin/receipts": "Receipts",
   "/admin/admins": "Admins",
   "/admin/colors": "Colors",
+  "/admin/recently-deleted": "Recently deleted",
+  "/admin/settings": "Settings",
 };
 
 export type GuideTopic =
@@ -42,7 +46,8 @@ export type GuideTopic =
   | "Orders and receipts"
   | "Expenses"
   | "Access and signing in"
-  | "Colors";
+  | "Colors"
+  | "Settings and deleted items";
 
 export interface Guide {
   /** Stable, used as the anchor id. Lower-case with dashes. */

@@ -66,6 +66,8 @@ export const teacherProfiles = pgTable(
     /** Usually pays with a staff card; the cart points this out at payment (3.7). */
     prefersCard: boolean("prefers_card").notNull().default(false),
     active: boolean("active").notNull().default(true),
+    /** When it was last taken off (active = false); null while active. Drives Recently Deleted. */
+    deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("teacher_profiles_active_idx").on(t.active)],
@@ -125,6 +127,8 @@ export const students = pgTable(
     failedAttempts: integer("failed_attempts").notNull().default(0),
     lockedUntil: timestamp("locked_until", { withTimezone: true }),
     active: boolean("active").notNull().default(true),
+    /** When it was last taken off (active = false); null while active. Drives Recently Deleted. */
+    deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("students_active_idx").on(t.active)],
@@ -206,6 +210,8 @@ export const menuItems = pgTable(
      */
     icon: text("icon"),
     active: boolean("active").notNull().default(true),
+    /** When it was last taken off (active = false); null while active. Drives Recently Deleted. */
+    deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
     sortOrder: integer("sort_order").notNull().default(0),
   },
   (t) => [index("menu_items_active_idx").on(t.active, t.sortOrder)],
@@ -220,6 +226,8 @@ export const addons = pgTable(
     priceCents: integer("price_cents").notNull().default(0),
     icon: text("icon"),
     active: boolean("active").notNull().default(true),
+    /** When it was last taken off (active = false); null while active. Drives Recently Deleted. */
+    deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
     sortOrder: integer("sort_order").notNull().default(0),
   },
   (t) => [index("addons_active_idx").on(t.active, t.sortOrder)],
@@ -303,6 +311,8 @@ export const inventoryItems = pgTable(
     /** Restock target. */
     parLevel: integer("par_level").notNull(),
     active: boolean("active").notNull().default(true),
+    /** When it was last taken off (active = false); null while active. Drives Recently Deleted. */
+    deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
     sortOrder: integer("sort_order").notNull().default(0),
   },
   (t) => [index("inventory_items_active_idx").on(t.active, t.sortOrder)],
@@ -425,6 +435,8 @@ export const expenses = pgTable(
       .notNull()
       .references(() => persons.id, { onDelete: "restrict" }),
     active: boolean("active").notNull().default(true),
+    /** When it was last taken off (active = false); null while active. Drives Recently Deleted. */
+    deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("expenses_active_idx").on(t.active, t.spentOn)],

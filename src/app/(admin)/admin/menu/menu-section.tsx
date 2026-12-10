@@ -1,8 +1,12 @@
 "use client";
 
-import { useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 import { MenuIcon } from "@/components";
+import { DraftNotice } from "@/components/kit/draft-notice";
+import { SaveStatus } from "@/components/kit/save-status";
+import { useAutosave } from "@/lib/kit/autosave";
+import { useDraftSync } from "@/lib/kit/draft";
 import { MENU_ICONS, menuIconLabel, type MenuIconKey } from "@/lib/menu-icons";
 import { formatUSD } from "@/lib/money";
 import { dollarsToCents, type MenuKind } from "@/lib/validate";
@@ -124,6 +128,17 @@ function AddEntryForm({ kind, label }: AddEntryFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
+  const draft = useDraftSync(
+    `add-menu-${kind}`,
+    { name, price, isSpecial },
+    (saved) => {
+      setName(typeof saved.name === "string" ? saved.name : "");
+      setPrice(typeof saved.price === "string" ? saved.price : "");
+      setIsSpecial(saved.isSpecial === true);
+    },
+    (v) => v.name.trim() !== "" || v.price.trim() !== "" || v.isSpecial,
+  );
+
   const priceCents = dollarsToCents(price);
   const badPrice = price !== "" && priceCents === null;
   const ready = name.trim().length >= 2 && priceCents !== null;
@@ -217,6 +232,17 @@ function AddEntryForm({ kind, label }: AddEntryFormProps) {
           {error}
         </p>
       ) : null}
+      <div className="w-full">
+        <DraftNotice
+          show={draft.restored}
+          onStartOver={() => {
+            setName("");
+            setPrice("");
+            setIsSpecial(false);
+            draft.dismiss();
+          }}
+        />
+      </div>
     </form>
   );
 }
@@ -231,32 +257,34 @@ interface EntryRowProps {
 function EntryRow({ kind, row, isEditing, onToggleEdit }: EntryRowProps) {
   const [name, setName] = useState(row.name);
   const [price, setPrice] = useState(centsToInputValue(row.priceCents));
-  const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const priceCents = dollarsToCents(price);
   const ready = name.trim().length >= 2 && priceCents !== null;
 
-  function save() {
-    setError(null);
-    if (priceCents === null) return;
-    startTransition(async () => {
-      const result = await updateMenuEntry({ kind, id: row.id, name, priceCents });
-      if (result.ok) {
-        onToggleEdit();
-        return;
-      }
-      setError("That did not save. Check the name and the price.");
-    });
-  }
+  // Forms standard: autosave. A valid change is saved about a second after you stop typing; the status
+  // line says what happened, and nothing is lost if the connection drops (the draft stays on this device).
+  const auto = useAutosave<{ name: string; priceCents: number }>(
+    `menu-${kind}-${row.id}`,
+    async (value) => {
+      const result = await updateMenuEntry({ kind, id: row.id, ...value });
+      if (!result.ok) throw new Error("not saved");
+    },
+  );
+  useEffect(() => {
+    if (!isEditing || !ready || priceCents === null) return;
+    if (name.trim() === row.name && priceCents === row.priceCents) return;
+    auto.change({ name, priceCents });
+    // `auto.change` is stable per row; the row's own values are the baseline.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [name, priceCents, ready, isEditing]);
 
-  /** Resets the fields; the row is not remounted when editing closes. */
-  function cancel() {
-    setName(row.name);
-    setPrice(centsToInputValue(row.priceCents));
-    setError(null);
+  async function done() {
+    await auto.flush();
     onToggleEdit();
   }
+
+  const unsaved = !ready ? "Not saved yet: check the name and the price." : null;
 
   function toggleActive() {
     startTransition(async () => {
@@ -297,24 +325,12 @@ function EntryRow({ kind, row, isEditing, onToggleEdit }: EntryRowProps) {
         </td>
         {kind === "item" ? <td /> : null}
         <td>
-          {error ? (
-            <span role="alert" className="text-sm font-bold text-error">
-              {error}
-            </span>
-          ) : null}
+          <SaveStatus status={auto.status} hint={unsaved} />
         </td>
         <td>
           <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={save}
-              disabled={!ready || pending}
-              className="btn btn-primary btn-xs"
-            >
-              {pending ? "Saving…" : "Save"}
-            </button>
-            <button type="button" onClick={cancel} className="btn btn-ghost btn-xs">
-              Cancel
+            <button type="button" onClick={() => void done()} className="btn btn-primary btn-xs min-h-11">
+              Done
             </button>
           </div>
         </td>

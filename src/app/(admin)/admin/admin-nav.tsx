@@ -77,6 +77,9 @@ const LINKS = [
   { href: "/admin/receipts", label: "Receipts" },
   { href: "/admin/admins", label: "Admins" },
   { href: "/admin/colors", label: "Colors" },
+  // Rarely opened: not prefetched on load, which keeps the cold-load request count down (docs/SPEED.md).
+  { href: "/admin/recently-deleted", label: "Recently deleted", rare: true },
+  { href: "/admin/settings", label: "Settings", rare: true },
 ] as const;
 
 /**
@@ -117,7 +120,9 @@ export function AdminNav() {
       className="flex min-h-full w-64 flex-col gap-4 border-r border-base-300 bg-base-100 p-4"
     >
       <ul className="menu w-full gap-1 p-0">
-        {LINKS.map(({ href, label }) => {
+        {LINKS.map((link) => {
+          const { href, label } = link;
+          const rare = "rare" in link;
           const current = pending
             ? pending === href
             : href === "/admin"
@@ -127,6 +132,7 @@ export function AdminNav() {
             <li key={href}>
               <Link
                 href={href}
+                prefetch={rare ? false : undefined}
                 onClick={() => {
                   setTapped({ href, from: pathname });
                   closeDrawer();

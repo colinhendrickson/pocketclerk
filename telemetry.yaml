@@ -1,0 +1,20 @@
+# What this app may emit (homelab ADR 0015, docs/TELEMETRY.md). The client error report
+# (src/lib/kit/report.ts, received at /api/report) sends exactly these fields and nothing else.
+app: pocketclerk
+owner: colin
+retention:
+  logs_days: 14
+  error_days: 30
+fields:
+  - { name: event, class: T0, type: enum, values: [client_error] }
+  - { name: route, class: T0, type: template }
+  - {
+      name: error_class,
+      class: T0,
+      type: enum,
+      values: [render, network, timeout, unhandled, other],
+    }
+counters:
+  - name: pocketclerk_errors_total
+    labels:
+      - { name: error_class, values: [render, network, timeout, unhandled, other] }

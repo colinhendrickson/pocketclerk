@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 import { BigButton } from "@/components";
+import { reporter } from "@/lib/kit/reporter";
 
 /**
  * Calm fallback for an unexpected failure on a student screen, in place of the
@@ -17,6 +18,8 @@ export default function StudentError({
 }) {
   useEffect(() => {
     console.error(error);
+    // Anonymous: the kind of problem and the screen's template, never the message.
+    reporter.report("render");
   }, [error]);
 
   return (

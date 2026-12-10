@@ -2,6 +2,9 @@
 
 import { useState, useTransition } from "react";
 
+import { DraftNotice } from "@/components/kit/draft-notice";
+import { useDraftSync } from "@/lib/kit/draft";
+
 import { addTeacher } from "./actions";
 
 /**
@@ -15,6 +18,17 @@ export function AddTeacherForm() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  const draft = useDraftSync(
+    "add-teacher",
+    { name, room, email },
+    (saved) => {
+      setName(typeof saved.name === "string" ? saved.name : "");
+      setRoom(typeof saved.room === "string" ? saved.room : "");
+      setEmail(typeof saved.email === "string" ? saved.email : "");
+    },
+    (v) => v.name.trim() !== "" || v.room.trim() !== "" || v.email.trim() !== "",
+  );
 
   const ready = name.trim().length >= 2;
 
@@ -102,6 +116,16 @@ export function AddTeacherForm() {
           {pending ? "Adding…" : "Add teacher"}
         </button>
       </form>
+
+      <DraftNotice
+        show={draft.restored}
+        onStartOver={() => {
+          setName("");
+          setRoom("");
+          setEmail("");
+          draft.dismiss();
+        }}
+      />
 
       {error ? (
         <p role="alert" className="alert alert-warning mt-3 rounded-box py-2 text-sm">

@@ -8,6 +8,7 @@ import { expenses } from "@/db/schema";
 import { parseActiveToggle, parseExpenseEdit, parseNewExpense } from "@/lib/validate";
 
 import { requireAdmin } from "../require-admin";
+import { activeState } from "@/lib/recently-deleted";
 
 /**
  * What the cart spends, logged by staff. Each action checks the admin session
@@ -56,7 +57,7 @@ export async function setExpenseActive(input: unknown): Promise<ExpenseResult> {
 
   const updated = await db
     .update(expenses)
-    .set({ active: parsed.active })
+    .set(activeState(parsed.active))
     .where(eq(expenses.id, parsed.id))
     .returning({ id: expenses.id });
   if (updated.length === 0) return { ok: false, error: "not_found" };

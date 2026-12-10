@@ -191,4 +191,20 @@ export const TOURS: Record<AdminRoute, TourStep[]> = {
     },
     MENU_STEP,
   ],
+  "/admin/recently-deleted": [
+    HELP_STEP,
+    {
+      target: "deleted-list",
+      title: "Taken off in the last 7 days",
+      body: "Each row shows what it was and how many days are left. Press Restore to bring it back with its hours and past orders.",
+    },
+  ],
+  "/admin/settings": [
+    HELP_STEP,
+    {
+      target: "text-size",
+      title: "Text size",
+      body: "Move the slider to make the words bigger or smaller on this device. Press Match my device to go back.",
+    },
+  ],
 };
