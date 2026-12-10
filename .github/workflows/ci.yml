@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,7 +17,10 @@ concurrency:
 
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    # Public repo: a self-hosted runner must never run code from a fork. Same repository only, and drafts wait
+    # until they are ready for review.
+    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft) }}
+    runs-on: [self-hosted, linux, x64, pocketclerk]
 
     # A real Postgres, so migrations and their constraints are exercised on
     # every push rather than assumed.
@@ -68,7 +73,10 @@ jobs:
 
   # Browser tests run as a separate job, in parallel with the checks above.
   e2e:
-    runs-on: ubuntu-latest
+    # Public repo: a self-hosted runner must never run code from a fork. Same repository only, and drafts wait
+    # until they are ready for review.
+    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft) }}
+    runs-on: [self-hosted, linux, x64, pocketclerk]
 
     services:
       postgres:
